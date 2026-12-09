@@ -1,0 +1,10 @@
+ProflaneAndroid/
+proflane_*/
+dist/
+*.apk
+*.jks
+backend/.env
+render.yaml
+backend/Dockerfile
+backend/README.md
+backend/scripts/
