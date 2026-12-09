@@ -30,6 +30,26 @@ creates the tables if they are missing (`ensureSchema` in `src/db.ts`), seeds th
 listings and plates, and turns on row level security with no policies. Only the
 Postgres role can read the tables; the public anon key cannot.
 
+## Host it (so a phone works on any network)
+
+The API is a normal long-running HTTP server and `backend/Dockerfile` builds it.
+Any container host works. Render is the shortest path:
+
+1. Push this repo to GitHub.
+2. In Render, choose **New > Blueprint** and pick the repo. `render.yaml` defines the
+   `proflane-api` service, the Dockerfile path and the health check `/health`.
+3. Render asks for `PGPASSWORD`. Paste the Supabase database password.
+4. When the service is live, open `https://<service>.onrender.com/health`.
+
+Then build the app against that URL:
+
+```bash
+./gradlew :app:assembleRelease -Pproflane.apiBase=https://<service>.onrender.com
+```
+
+The free Render plan sleeps after 15 minutes with no traffic. The first request after
+that takes about a minute to wake up.
+
 ## What is real and what is generated
 
 | Part | Source |

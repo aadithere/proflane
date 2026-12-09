@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: proflane-api
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /health
+    envVars:
+      - key: PGHOST
+        value: aws-0-ap-south-1.pooler.supabase.com
+      - key: PGPORT
+        value: "5432"
+      - key: PGUSER
+        value: postgres.aseykjnciaapbeskteck
+      - key: PGDATABASE
+        value: postgres
+      - key: PGPASSWORD
+        sync: false
