@@ -1,0 +1,234 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Proflane — Onboarding</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'obsidian': '#0B0B0C',
+        'titanium': '#F5F5F7',
+        'alloy': '#E5E5E8',
+        'electric-blue': '#0071FF',
+        'accent': '#0071FF',
+        'primary-action': '#0058CA',
+        'on-primary-action': '#FFFFFF',
+        'success': '#166534',
+        'on-success': '#FFFFFF',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#14532D',
+        'warning': '#92400E',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFEDEA',
+        'on-error-container': '#410002',
+        'light-primary': '#0B0B0C',
+        'light-on-primary': '#FFFFFF',
+        'light-secondary': '#0058CA',
+        'light-on-secondary': '#FFFFFF',
+        'light-surface': '#FFFFFF',
+        'light-surface-dim': '#F5F5F7',
+        'light-surface-container': '#F5F5F7',
+        'light-surface-container-high': '#E5E5E8',
+        'light-on-surface': '#0B0B0C',
+        'light-on-surface-variant': '#5F5E5F',
+        'light-outline': '#E5E5E8',
+        'light-outline-variant': '#C8C6C7',
+        'dark-primary': '#FFFFFF',
+        'dark-on-primary': '#0B0B0C',
+        'dark-secondary': '#558DFF',
+        'dark-on-secondary': '#001945',
+        'dark-surface': '#0B0B0C',
+        'dark-surface-dim': '#161618',
+        'dark-surface-container': '#1C1C1E',
+        'dark-surface-container-high': '#2C2C2E',
+        'dark-on-surface': '#F5F5F7',
+        'dark-on-surface-variant': '#ADAAAC',
+        'dark-outline': '#2C2C2E',
+        'dark-outline-variant': '#474647',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '20px',
+      },
+      fontFamily: {
+        'display': ['"Wix Madefor Display"', 'sans-serif'],
+        'headline': ['"Wix Madefor Display"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '44px', letterSpacing: '-0.8px', fontWeight: '700' }],
+        'display-lg-mobile': ['30px', { lineHeight: '34px', letterSpacing: '-0.6px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.4px', fontWeight: '600' }],
+        'headline-lg-mobile': ['24px', { lineHeight: '28px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['17px', { lineHeight: '22px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['13px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0.4px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '240ms',
+        'surface-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Spline+Sans+Mono:wght@400;500;600&amp;family=Wix+Madefor+Display:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    @view-transition { navigation: auto; }
+    .onb-bg { transition: opacity 550ms cubic-bezier(0.22, 1, 0.36, 1), transform 750ms cubic-bezier(0.22, 1, 0.36, 1); }
+    .onb-copy { transition: opacity 280ms ease, transform 360ms cubic-bezier(0.22, 1, 0.36, 1); }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-[884px] max-w-[390px] mx-auto relative flex flex-col justify-between overflow-hidden bg-light-surface" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Full-Bleed Blended Background Images (Smooth Crossfade + Scale) -->
+    <img data-bg="0" src="https://lh3.googleusercontent.com/aida/ALJJyrAsENWq7iGscQKuUl1uVpN4s-VXfU1SMcT4xC8uMIS-Tch-QPXms2el55edX3DrWbjHQacJZl8W3lZ58Nunw4PG6ZSTJ92G2NRx5A6YZYAXaJaVSYbLp3FmdxXTk2ZHpPxq3-oxvoRkrjNQ65PE5zxVfKb8xB0dL_E6cNwQJr-GK4NeuSRF_S-mF1UPYh7qr5Sr3kgVWq0N8P602bDVz9oonsCzvEeP9GgJ_1ElYVmwm-WOspI_opy20C4" alt="Green sports coupe driving on an open winding road" class="onb-bg absolute inset-0 w-full h-full object-cover object-center opacity-100 scale-100">
+    <img data-bg="1" src="https://lh3.googleusercontent.com/aida/ALJJyrAx-Fow9gp2ElYoVeV0idAWeJFsIO3Vq5BIrXodK0IMvAAX49dzKaL0nsOuliLxIio9mkZJSdptQvvWAsyrE3vMl9yK_hscHokOwr3Hh02FebODkFQC29BwkkGJhvHstrGU-hkbB-ZCGtlGf2dImidP9OL1tcFl3Iu8ydZnK1t3XzArZTd1-7h8cObhUPCkQr07JT85on-eYZypX060XoRKvbb4GIM85NubwGGI-Tq613_Ygia6OSbnpfE" alt="Buyer and seller shaking hands in front of a verified vehicle" class="onb-bg absolute inset-0 w-full h-full object-cover object-center opacity-0 scale-105 pointer-events-none">
+    <img data-bg="2" src="https://lh3.googleusercontent.com/aida/ALJJyrCNX1ixemlasqmb0YPPf3VzQViFaIWcUQ_gOW9VEP0z52_2vKw9XO1q0G-x1oTez1QuK7AtVyD7Z_KTDfdtDKrYqqw1VCzIYxasy8PT_0nRMJzXgsFMQHDlvHJM-QX57SL6_S0gRGJgS4BOCetggW5l-h_y003dCqFG7bO9V348qXF3dLZ3E-1tcnka55ztHud3pt3wW2-lFy8x32VNV_NKlgAMQjPnr_0FJYPj0F0DmGnspUTSuDyLeG8" alt="Mechanic inspecting and servicing a vehicle engine" class="onb-bg absolute inset-0 w-full h-full object-cover object-center opacity-0 scale-105 pointer-events-none">
+    <div class="absolute inset-0 bg-gradient-to-b from-light-surface/90 via-transparent to-light-surface pointer-events-none"></div>
+    <div class="absolute inset-x-0 bottom-0 h-3/5 bg-gradient-to-t from-light-surface via-light-surface/95 to-transparent pointer-events-none"></div>
+
+    <!-- Minimal Top Bar -->
+    <header class="relative z-10 px-page-margin pt-gutter-lg pb-gutter-md flex items-center justify-between">
+      <div class="flex items-center gap-gutter-sm">
+        <svg width="24" height="24" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+          <path d="M9 5H21.5C25.6421 5 28.5 7.85786 28.5 11.5C28.5 15.1421 25.6421 18 21.5 18H13.5L6 27V18H10.5L13.5 14H21C22.933 14 24 12.933 24 11.5C24 10.067 22.933 9 21 9H9V5Z" fill="#0B0B0C"></path>
+        </svg>
+        <span class="font-headline text-headline-md text-light-on-surface tracking-tight" data-design-text-token="headline-md">Proflane</span>
+      </div>
+      <a href="../auth-login/ProflaneLogin.html" class="font-label text-label-md text-light-on-surface hover:opacity-70 transition-colors duration-state-change">Skip</a>
+    </header>
+
+    <!-- Main Focal Area -->
+    <main class="relative z-10 px-page-margin flex-1 flex flex-col justify-end gap-gutter-lg py-gutter-md">
+
+      <!-- Value Proposition -->
+      <section id="step-copy" class="onb-copy flex flex-col gap-gutter-sm opacity-100 translate-y-0">
+        <h1 id="step-title" data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="display-lg-mobile" class="font-display text-display-lg-mobile text-light-on-surface text-balance">Scan any car by shape.</h1>
+        <p id="step-desc" data-component-id="typography-body" data-component-type="typography" data-component-variant="body" data-design-text-token="body-lg" class="font-body text-body-lg text-light-on-surface-variant text-pretty max-w-prose">Point your camera to identify the exact chassis, verify history, and forecast maintenance costs before you buy.</p>
+      </section>
+
+      <!-- Minimal 3-Step Indicator -->
+      <div class="flex items-center gap-gutter-sm" role="tablist" aria-label="Onboarding steps">
+        <button type="button" data-step="0" aria-selected="true" aria-label="Step 1: Shape Scan" class="step-dot h-1.5 w-6 rounded-full bg-light-primary transition-all duration-300 ease-out"></button>
+        <button type="button" data-step="1" aria-selected="false" aria-label="Step 2: Independent History" class="step-dot h-1.5 w-1.5 rounded-full bg-light-outline-variant transition-all duration-300 ease-out"></button>
+        <button type="button" data-step="2" aria-selected="false" aria-label="Step 3: Cost Forecast" class="step-dot h-1.5 w-1.5 rounded-full bg-light-outline-variant transition-all duration-300 ease-out"></button>
+      </div>
+
+    </main>
+
+    <!-- Bottom Actions -->
+    <footer class="relative z-10 px-page-margin pb-gutter-lg pt-gutter-sm">
+      <!-- COMPONENT: button-primary -->
+      <button id="next-btn" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="w-full inline-flex items-center justify-center rounded-full bg-light-primary text-light-on-primary px-gutter-lg py-gutter-md font-label text-label-lg transition-all duration-200 ease-out hover:opacity-90 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+        <span id="next-btn-label" data-design-text-token="label-lg">Continue</span>
+      </button>
+    </footer>
+
+  </div>
+
+  <script>
+    const steps = [
+      {
+        title: "Scan any car by shape.",
+        desc: "Point your camera to identify the exact chassis, verify history, and forecast maintenance costs before you buy.",
+        cta: "Continue"
+      },
+      {
+        title: "Third-party truth only.",
+        desc: "Independent title, odometer, and structural records—free from dealership spin.",
+        cta: "Continue"
+      },
+      {
+        title: "Avoid maintenance traps.",
+        desc: "See 12-month and 3-year ownership costs before you make an offer.",
+        cta: "Get started"
+      }
+    ];
+    let currentStep = 0;
+    const copyEl = document.getElementById('step-copy');
+    const titleEl = document.getElementById('step-title');
+    const descEl = document.getElementById('step-desc');
+    const ctaLabelEl = document.getElementById('next-btn-label');
+    const dots = document.querySelectorAll('.step-dot');
+    const bgs = document.querySelectorAll('.onb-bg');
+
+    function setStep(idx) {
+      if (idx === currentStep) return;
+      currentStep = idx;
+      bgs.forEach((img, i) => {
+        const active = i === idx;
+        img.classList.toggle('opacity-100', active);
+        img.classList.toggle('scale-100', active);
+        img.classList.toggle('opacity-0', !active);
+        img.classList.toggle('scale-105', !active);
+      });
+      dots.forEach((dot, i) => {
+        const active = i === idx;
+        dot.setAttribute('aria-selected', active ? 'true' : 'false');
+        dot.classList.toggle('w-6', active);
+        dot.classList.toggle('w-1.5', !active);
+        dot.classList.toggle('bg-light-primary', active);
+        dot.classList.toggle('bg-light-outline-variant', !active);
+      });
+      copyEl.classList.add('opacity-0', 'translate-y-2');
+      setTimeout(() => {
+        titleEl.textContent = steps[idx].title;
+        descEl.textContent = steps[idx].desc;
+        if (ctaLabelEl) ctaLabelEl.textContent = steps[idx].cta;
+        copyEl.classList.remove('opacity-0', 'translate-y-2');
+      }, 180);
+    }
+
+    dots.forEach((dot, i) => dot.addEventListener('click', () => setStep(i)));
+    document.getElementById('next-btn').addEventListener('click', () => {
+      setStep((currentStep + 1) % steps.length);
+    });
+  </script>
+
+
+</body></html>

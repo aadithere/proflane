@@ -1,0 +1,111 @@
+# Proflane API
+
+Bun + SQLite backend for the Proflane Android app. No npm dependencies.
+
+```bash
+cd backend
+bun run src/server.ts        # http://localhost:8787
+bash scripts/smoke.sh        # end-to-end check of every endpoint
+```
+
+The Android app talks to `http://10.0.2.2:8787` (the emulator route to this machine).
+Set `PORT`, `PROFLANE_DATA_DIR` (default `backend/data`), or `HOST` to change that.
+
+## What is real and what is generated
+
+| Part | Source |
+| --- | --- |
+| VIN validity + ISO 3779 check digit | Real, computed in `src/vin.ts` |
+| Make, model, year, body, engine, drive, plant | Real, NHTSA vPIC (`DecodeVinValuesExtended`), cached in SQLite |
+| Open recalls | Real, NHTSA recalls API (`/api/vehicles/:vin/recalls`), cached in SQLite |
+| History, condition, cost rows, score | Generated from the VIN (stable per car). `report.synthetic = true` |
+| Plate → VIN | SQLite registry (`plates` table) + optional vendor API (`PLATE_LOOKUP_URL`) |
+| Photo reading (VIN/plate/shape) | Demo unless `VISION_API_KEY` is set |
+| Body damage boxes, paint marks | Vision model when `VISION_API_KEY` is set, demo generator otherwise |
+| Lighting score for a body photo | Real, measured from the uploaded pixels (`src/image.ts`) |
+
+### Vision provider
+
+Set these to read real photos instead of the demo answer:
+
+```bash
+VISION_API_KEY=...            # OpenAI-compatible key
+VISION_URL=https://api.openai.com/v1/chat/completions   # optional
+VISION_MODEL=gpt-4o-mini      # optional
+```
+
+Without a key the scan endpoints return a deterministic result keyed to the uploaded
+photo, marked `"provider": "demo"`, so the app flow runs end to end.
+
+### Plate provider
+
+A plate is not a public fact. The registry in the `plates` table holds every pair the
+server knows: the seeded demo plates, pairs read by a scan, and pairs added by hand
+with `POST /api/plates`. For a real lookup set:
+
+```bash
+PLATE_LOOKUP_URL=https://api.example.com/v1/plates/{plate}?state={region}
+PLATE_API_KEY=...             # sent as a bearer token by default
+PLATE_AUTH_STYLE=query        # optional: send the key as x-api-key instead
+PLATE_DEFAULT_REGION=CA       # optional: used when {region} is empty
+```
+
+`{plate}` and `{region}` are replaced in the URL. The answer may be flat
+(`{"vin":"..."}`) or nested (`{"data":{"vin":"..."}}`). A hit is written back to the
+registry, so the next lookup of that plate is local.
+
+## AI body inspection
+
+`GET /api/inspect/guide` gives the camera rules: six panels, lighting rules, what to
+avoid, and how to read paint repair. `POST /api/inspect` takes one photo per panel:
+
+```bash
+curl -X POST http://127.0.0.1:8787/api/inspect \
+  -H "authorization: Bearer $TOKEN" \
+  -F vin=JM3KFBCM5M0148291 -F panel=Front -F image=@photo.jpg
+```
+
+It returns `defects[]` (type, severity, confidence, note, normalised `box`),
+`paint` (factory match percent and repaint/overspray/blend findings), `lighting`
+(score, level, issues, advice) and a body `score`. The light score is measured from
+the pixels: brightness, contrast, glare and crushed shadow. A photo below 55 is
+flagged `retake: true`.
+
+## Endpoints
+
+| Method | Path | Notes |
+| --- | --- | --- |
+| GET | `/health` | Liveness |
+| POST | `/api/auth/signup` | `{name,email,password}` → `{token,user}` |
+| POST | `/api/auth/login` | `{email,password}` → `{token,user}` |
+| POST | `/api/auth/oauth` | `{provider:"apple"\|"google"}` demo session |
+| POST | `/api/auth/signout` | Deletes the bearer token |
+| GET | `/api/me` | Current user |
+| POST | `/api/vin/verify` | `{query:"17-digit VIN or plate"}` → `{vin,checkDigitValid,report}` |
+| POST | `/api/vin/check` | Offline VIN format + check digit |
+| GET | `/api/vehicles/:vin` | Full report |
+| GET | `/api/vehicles/:vin/recalls` | Real NHTSA recalls for that make, model and year |
+| GET | `/api/vehicles/:vin/inspections` | Body inspections for that VIN (this user) |
+| GET | `/api/inspect/guide` | Lighting and panel instructions |
+| POST | `/api/inspect` | multipart: `vin`, `panel`, `image` → `{inspection}` |
+| GET | `/api/inspections/:id` | One stored inspection |
+| GET | `/api/plates` | Registry contents |
+| POST | `/api/plates` | Link a plate to a VIN: `{plate,vin,region}` |
+| GET | `/api/plates/:plate` | Plate → VIN + report; 404 when unknown |
+| POST | `/api/scans` | Start a 360 scan → `{scan}` |
+| POST | `/api/scans/:id/steps` | multipart: `step=shape\|vin\|plate`, `image=@photo.jpg` |
+| GET | `/api/scans/:id` | Scan state; the report appears when all 3 steps pass |
+| GET | `/api/marketplace` | Seeded inventory |
+| GET/POST | `/api/saved` | List / add `{vin}` |
+| DELETE | `/api/saved/:vin` | Remove |
+
+All `/api` routes except auth and marketplace need `authorization: Bearer <token>`.
+
+## Data
+
+SQLite file at `backend/data/proflane.db` (WAL). Tables: `users`, `sessions`,
+`listings`, `reports` (decode + report cache), `saved`, `scans`, `plates`,
+`inspections`.
+Delete the file to reset. Passwords are hashed with argon2id (`Bun.password`).
+
+`src/report.ts` has `REPORT_VERSION`: bump it to rebuild cached reports after a change.

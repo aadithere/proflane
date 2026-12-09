@@ -1,0 +1,208 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Proflane — Book OBD Scan</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'obsidian': '#0B0B0C',
+        'titanium': '#F5F5F7',
+        'alloy': '#E5E5E8',
+        'electric-blue': '#0071FF',
+        'accent': '#0071FF',
+        'primary-action': '#0058CA',
+        'on-primary-action': '#FFFFFF',
+        'success': '#166534',
+        'on-success': '#FFFFFF',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#14532D',
+        'warning': '#92400E',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFEDEA',
+        'on-error-container': '#410002',
+        'light-primary': '#0B0B0C',
+        'light-on-primary': '#FFFFFF',
+        'light-secondary': '#0058CA',
+        'light-on-secondary': '#FFFFFF',
+        'light-surface': '#FFFFFF',
+        'light-surface-dim': '#F5F5F7',
+        'light-surface-container': '#F5F5F7',
+        'light-surface-container-high': '#E5E5E8',
+        'light-on-surface': '#0B0B0C',
+        'light-on-surface-variant': '#5F5E5F',
+        'light-outline': '#E5E5E8',
+        'light-outline-variant': '#C8C6C7',
+        'dark-primary': '#FFFFFF',
+        'dark-on-primary': '#0B0B0C',
+        'dark-secondary': '#558DFF',
+        'dark-on-secondary': '#001945',
+        'dark-surface': '#0B0B0C',
+        'dark-surface-dim': '#161618',
+        'dark-surface-container': '#1C1C1E',
+        'dark-surface-container-high': '#2C2C2E',
+        'dark-on-surface': '#F5F5F7',
+        'dark-on-surface-variant': '#ADAAAC',
+        'dark-outline': '#2C2C2E',
+        'dark-outline-variant': '#474647',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '20px',
+      },
+      fontFamily: {
+        'display': ['"Wix Madefor Display"', 'sans-serif'],
+        'headline': ['"Wix Madefor Display"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '44px', letterSpacing: '-0.8px', fontWeight: '700' }],
+        'display-lg-mobile': ['30px', { lineHeight: '34px', letterSpacing: '-0.6px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.4px', fontWeight: '600' }],
+        'headline-lg-mobile': ['24px', { lineHeight: '28px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['17px', { lineHeight: '22px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['13px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0.4px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '240ms',
+        'surface-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Spline+Sans+Mono:wght@400;500;600&amp;family=Wix+Madefor+Display:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-[884px] max-w-[390px] mx-auto flex flex-col justify-between bg-light-surface" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Contextual Header -->
+    <header class="px-page-margin pt-gutter-lg pb-gutter-md flex items-center justify-between">
+      <!-- COMPONENT: button-icon -->
+      <a href="../scan-home/ProflaneHome.html" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" aria-label="Back to home" class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-surface-container text-light-on-surface transition-colors duration-state-change ease-state-change hover:bg-light-surface-container-high active:scale-95">
+        <span class="material-symbols-outlined text-[20px]">arrow_back</span>
+      </a>
+
+      <span class="font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">Specialist Scan</span>
+
+      <div class="w-10"></div>
+    </header>
+
+    <!-- Main Booking Form -->
+    <main class="px-page-margin flex-1 flex flex-col gap-gutter-xl py-gutter-sm">
+
+      <section class="flex flex-col gap-gutter-xs">
+        <h1 class="font-headline text-headline-lg-mobile text-light-on-surface text-balance" data-design-text-token="headline-lg-mobile">Book an OBD specialist</h1>
+        <p class="font-body text-body-md text-light-on-surface-variant text-pretty" data-design-text-token="body-md">An independent technician meets you at the seller&#39;s location for a live diagnostic check.</p>
+      </section>
+
+      <form class="flex flex-col gap-gutter-md" onsubmit="event.preventDefault();">
+        <!-- Vehicle Reg / VIN -->
+        <!-- COMPONENT: input-field-text -->
+        <label data-component-id="input-field-text" data-component-type="input-field" data-component-variant="text" class="flex flex-col gap-gutter-xs w-full">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Registration or VIN</span>
+          <input type="text" placeholder="e.g. JM3KFBCM5M0148291" class="w-full rounded-md bg-light-surface-container border border-light-outline px-gutter-md py-gutter-md font-mono text-mono-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none">
+        </label>
+
+        <!-- Location -->
+        <!-- COMPONENT: input-field-text -->
+        <label data-component-id="input-field-text" data-component-type="input-field" data-component-variant="text" class="flex flex-col gap-gutter-xs w-full">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Inspection address</span>
+          <input type="text" placeholder="Street address or dealership name" class="w-full rounded-md bg-light-surface-container border border-light-outline px-gutter-md py-gutter-md font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none">
+        </label>
+
+        <!-- Preferred Date & Time -->
+        <div class="grid grid-cols-2 gap-gutter-md">
+          <label class="flex flex-col gap-gutter-xs w-full">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Date</span>
+            <input type="date" value="2026-12-10" class="w-full rounded-md bg-light-surface-container border border-light-outline px-gutter-md py-gutter-md font-body text-body-md text-light-on-surface focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none">
+          </label>
+          <label class="flex flex-col gap-gutter-xs w-full">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Time window</span>
+            <select class="w-full rounded-md bg-light-surface-container border border-light-outline px-gutter-md py-gutter-md font-body text-body-md text-light-on-surface focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none">
+              <option>10:00 AM</option>
+              <option>1:00 PM</option>
+              <option>4:00 PM</option>
+            </select>
+          </label>
+        </div>
+      </form>
+
+      <!-- What's Included (Clean Hairline Rows) -->
+      <section class="flex flex-col divide-y divide-light-outline border-y border-light-outline">
+        <div class="py-gutter-md flex items-center justify-between gap-gutter-md">
+          <span class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">ECU &amp; live fault codes</span>
+          <span class="material-symbols-outlined text-[18px] text-success" aria-hidden="true">check</span>
+        </div>
+        <div class="py-gutter-md flex items-center justify-between gap-gutter-md">
+          <span class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Battery &amp; alternator health</span>
+          <span class="material-symbols-outlined text-[18px] text-success" aria-hidden="true">check</span>
+        </div>
+        <div class="py-gutter-md flex items-center justify-between gap-gutter-md">
+          <span class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Paint depth &amp; chassis check</span>
+          <span class="material-symbols-outlined text-[18px] text-success" aria-hidden="true">check</span>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Fixed Price Summary + Primary CTA -->
+    <footer class="px-page-margin pb-gutter-lg pt-gutter-md flex flex-col gap-gutter-md">
+      <div class="flex items-center justify-between">
+        <span class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Fixed specialist fee</span>
+        <span class="font-headline text-headline-md text-light-on-surface tabular-nums" data-design-text-token="headline-md">$89</span>
+      </div>
+      <!-- COMPONENT: button-primary -->
+      <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="w-full inline-flex items-center justify-center rounded-full bg-light-primary text-light-on-primary px-gutter-lg py-gutter-md font-label text-label-lg transition-colors duration-state-change ease-state-change hover:opacity-90 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+        <span data-design-text-token="label-lg">Confirm specialist booking</span>
+      </button>
+    </footer>
+
+  </div>
+
+
+</body></html>

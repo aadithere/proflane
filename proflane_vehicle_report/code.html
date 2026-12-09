@@ -1,0 +1,422 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Proflane — Vehicle Report</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'obsidian': '#0B0B0C',
+        'titanium': '#F5F5F7',
+        'alloy': '#E5E5E8',
+        'electric-blue': '#0071FF',
+        'accent': '#0071FF',
+        'primary-action': '#0058CA',
+        'on-primary-action': '#FFFFFF',
+        'success': '#166534',
+        'on-success': '#FFFFFF',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#14532D',
+        'warning': '#92400E',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFEDEA',
+        'on-error-container': '#410002',
+        'light-primary': '#0B0B0C',
+        'light-on-primary': '#FFFFFF',
+        'light-secondary': '#0058CA',
+        'light-on-secondary': '#FFFFFF',
+        'light-surface': '#FFFFFF',
+        'light-surface-dim': '#F5F5F7',
+        'light-surface-container': '#F5F5F7',
+        'light-surface-container-high': '#E5E5E8',
+        'light-on-surface': '#0B0B0C',
+        'light-on-surface-variant': '#5F5E5F',
+        'light-outline': '#E5E5E8',
+        'light-outline-variant': '#C8C6C7',
+        'dark-primary': '#FFFFFF',
+        'dark-on-primary': '#0B0B0C',
+        'dark-secondary': '#558DFF',
+        'dark-on-secondary': '#001945',
+        'dark-surface': '#0B0B0C',
+        'dark-surface-dim': '#161618',
+        'dark-surface-container': '#1C1C1E',
+        'dark-surface-container-high': '#2C2C2E',
+        'dark-on-surface': '#F5F5F7',
+        'dark-on-surface-variant': '#ADAAAC',
+        'dark-outline': '#2C2C2E',
+        'dark-outline-variant': '#474647',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '20px',
+      },
+      fontFamily: {
+        'display': ['"Wix Madefor Display"', 'sans-serif'],
+        'headline': ['"Wix Madefor Display"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '44px', letterSpacing: '-0.8px', fontWeight: '700' }],
+        'display-lg-mobile': ['30px', { lineHeight: '34px', letterSpacing: '-0.6px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.4px', fontWeight: '600' }],
+        'headline-lg-mobile': ['24px', { lineHeight: '28px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['17px', { lineHeight: '22px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['13px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0.4px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '240ms',
+        'surface-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Spline+Sans+Mono:wght@400;500;600&amp;family=Wix+Madefor+Display:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    @keyframes liquidRise {
+      0% { transform: translateY(105%); }
+      100% { transform: translateY(-12%); }
+    }
+    @keyframes waveGlide {
+      0% { transform: translateX(0%); }
+      100% { transform: translateX(-50%); }
+    }
+    @keyframes waterWaveRipple {
+      0% { transform: scale(0.92); opacity: 0.45; }
+      100% { transform: scale(1.6); opacity: 0; }
+    }
+    @keyframes boundaryLoad {
+      0% { stroke-dashoffset: 151; transform: rotate(-90deg); opacity: 1; }
+      75% { stroke-dashoffset: 0; transform: rotate(270deg); opacity: 1; }
+      100% { stroke-dashoffset: 0; transform: rotate(270deg); opacity: 0; }
+    }
+    @keyframes tickPopRotate {
+      0% { opacity: 0; transform: scale(0.2) rotate(-65deg); }
+      60% { opacity: 1; transform: scale(1.16) rotate(8deg); }
+      100% { opacity: 1; transform: scale(1) rotate(0deg); }
+    }
+    @keyframes tickStroke {
+      0% { stroke-dashoffset: 28; }
+      100% { stroke-dashoffset: 0; }
+    }
+    #save-report-btn .save-wave-wrap {
+      transform: translateY(105%);
+      transition: transform 720ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #save-report-btn.is-saved .save-wave-wrap {
+      transform: translateY(-12%);
+    }
+    #save-report-btn.is-saved .save-wave-svg {
+      animation: waveGlide 1.4s linear infinite;
+    }
+    #save-report-btn.is-saved .save-ripple {
+      animation: waterWaveRipple 750ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    #register-market-link {
+      transition: width 460ms cubic-bezier(0.22, 1, 0.36, 1), background-color 420ms ease, border-color 420ms ease, color 320ms ease;
+    }
+    #register-market-link .reg-label {
+      transition: opacity 220ms ease, transform 220ms ease;
+    }
+    #register-market-link.is-morphing .reg-label,
+    #register-market-link.is-registered .reg-label {
+      opacity: 0;
+      transform: scale(0.85);
+    }
+    #register-market-link.is-morphing .reg-ring-circle {
+      animation: boundaryLoad 620ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+      transform-origin: 26px 26px;
+    }
+    #register-market-link.is-registered .reg-tick {
+      animation: tickPopRotate 480ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    #register-market-link.is-registered .reg-tick-path {
+      animation: tickStroke 360ms cubic-bezier(0.22, 1, 0.36, 1) 120ms forwards;
+    }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-[884px] max-w-[390px] mx-auto flex flex-col bg-light-surface" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Contextual Header -->
+    <header class="px-page-margin pt-gutter-lg pb-gutter-sm flex items-center justify-between">
+      <!-- COMPONENT: button-icon -->
+      <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Back to home" class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-surface-container text-light-on-surface transition-colors duration-state-change ease-state-change hover:bg-light-surface-container-high active:scale-95">
+        <span class="material-symbols-outlined text-[20px]">arrow_back</span>
+      </button>
+
+      <span class="font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">Verified Report</span>
+
+      <button id="save-report-btn" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Save report" aria-pressed="false" class="relative overflow-hidden inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-surface-container text-light-on-surface transition-colors duration-500 ease-out hover:bg-light-surface-container-high active:scale-95">
+        <span class="save-ripple absolute inset-0 rounded-full border border-light-primary opacity-0 pointer-events-none"></span>
+        <span class="save-wave-wrap absolute inset-0 pointer-events-none overflow-hidden rounded-full">
+          <svg class="save-wave-svg w-[200%] h-[135%]" viewBox="0 0 80 54" preserveAspectRatio="none">
+            <path d="M0,8 Q10,2 20,8 T40,8 T60,8 T80,8 L80,54 L0,54 Z" fill="#0B0B0C"></path>
+          </svg>
+        </span>
+        <span id="save-report-icon" class="material-symbols-outlined text-[20px] relative z-10 transition-all duration-500">bookmark_border</span>
+      </button>
+    </header>
+
+    <main class="px-page-margin pb-gutter-xl flex-1 flex flex-col gap-gutter-lg">
+
+      <!-- Clean Studio Vehicle Header (No Card Borders) -->
+      <section class="flex flex-col gap-gutter-md">
+        <div class="w-full rounded-lg bg-light-surface-container overflow-hidden">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrCivFx2e8dqPt9X1vinI2McdUitQzV_l8HTE9CKzWKMuAU1gjGFqtJffHsdLJow5pGi0QbZNYK27MPIUNG_IJp9cKld-ztMKibo4kWNxOTnUsa1hHt8hG27ReVSqluXmUNOo6raTcsDk-8obigeiVlorcWG0Xm4RpNlnO9I-ZHw-RbwINABCITVyAL_4AURfW7F388rToU0xVUmFcHo_jiw1ZJvw-Qo8i1Nf5-LZqmiNqpUG4Ccz54tRw" alt="2021 Mazda CX-5 Touring studio profile" class="w-full h-44 object-cover">
+        </div>
+
+        <div class="flex flex-col gap-gutter-xs">
+          <div class="flex items-center justify-between gap-gutter-sm">
+            <h1 class="font-headline text-headline-lg-mobile text-light-on-surface text-balance" data-design-text-token="headline-lg-mobile">2021 Mazda CX-5</h1>
+            <button type="button" class="inline-flex items-center justify-center rounded-full bg-success text-on-success px-gutter-md py-gutter-xs font-label text-label-md shrink-0 transition-opacity duration-state-change hover:opacity-90 active:scale-95">
+              <span data-design-text-token="label-md">Clean</span>
+            </button>
+          </div>
+          <div class="flex items-center gap-gutter-sm text-light-on-surface-variant">
+            <span class="font-mono text-mono-md tabular-nums" data-design-text-token="mono-md">JM3KFBCM5M0148291</span>
+            <span aria-hidden="true">·</span>
+            <span class="font-body text-body-md tabular-nums" data-design-text-token="body-md">38,420 mi</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Minimal Segmented Control (History / Condition / Future Cost) -->
+      <div role="tablist" aria-label="Report sections" class="grid grid-cols-3 rounded-full bg-light-surface-container p-gutter-xs">
+        <button role="tab" aria-selected="true" data-tab="history" class="tab-btn rounded-full py-gutter-sm font-label text-label-md bg-light-surface text-light-on-surface transition-colors duration-state-change">History</button>
+        <button role="tab" aria-selected="false" data-tab="condition" class="tab-btn rounded-full py-gutter-sm font-label text-label-md text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-state-change">Condition</button>
+        <button role="tab" aria-selected="false" data-tab="cost" class="tab-btn rounded-full py-gutter-sm font-label text-label-md text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-state-change">Future Cost</button>
+      </div>
+
+      <!-- Tab Panel 1: History -->
+      <section id="panel-history" role="tabpanel" class="flex flex-col divide-y divide-light-outline">
+        <div class="py-gutter-md flex items-center justify-between gap-gutter-md">
+          <span class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Title status</span>
+          <span class="font-label text-label-lg text-light-on-surface text-right" data-design-text-token="label-lg">Clean</span>
+        </div>
+        <div class="py-gutter-md flex items-center justify-between gap-gutter-md">
+          <span class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Previous owners</span>
+          <span class="font-label text-label-lg text-light-on-surface tabular-nums text-right" data-design-text-token="label-lg">2 private</span>
+        </div>
+        <div class="py-gutter-md flex items-center justify-between gap-gutter-md">
+          <span class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Accidents</span>
+          <span class="font-label text-label-lg text-light-on-surface tabular-nums text-right" data-design-text-token="label-lg">0 reported</span>
+        </div>
+        <div class="py-gutter-md flex items-center justify-between gap-gutter-md">
+          <span class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Odometer</span>
+          <span class="font-label text-label-lg text-light-on-surface tabular-nums text-right" data-design-text-token="label-lg">Verified · 38,420 mi</span>
+        </div>
+        <div class="py-gutter-md flex items-center justify-between gap-gutter-md">
+          <span class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Service records</span>
+          <span class="font-label text-label-lg text-light-on-surface tabular-nums text-right" data-design-text-token="label-lg">7 dealer visits</span>
+        </div>
+      </section>
+
+      <!-- Tab Panel 2: Condition -->
+      <section id="panel-condition" role="tabpanel" class="hidden flex-col divide-y divide-light-outline">
+        <div class="py-gutter-md flex items-center justify-between gap-gutter-md">
+          <span class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Overall score</span>
+          <span class="font-label text-label-lg text-light-on-surface tabular-nums text-right" data-design-text-token="label-lg">94 / 100</span>
+        </div>
+        <div class="py-gutter-md flex items-center justify-between gap-gutter-md">
+          <span class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Chassis &amp; frame</span>
+          <span class="font-label text-label-lg text-light-on-surface text-right" data-design-text-token="label-lg">Unaltered</span>
+        </div>
+        <div class="py-gutter-md flex items-center justify-between gap-gutter-md">
+          <span class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Paint depth</span>
+          <span class="font-label text-label-lg text-light-on-surface tabular-nums text-right" data-design-text-token="label-lg">Original · 4.2 mil</span>
+        </div>
+        <div class="py-gutter-md flex items-center justify-between gap-gutter-md">
+          <span class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Open recalls</span>
+          <span class="font-label text-label-lg text-light-on-surface tabular-nums text-right" data-design-text-token="label-lg">0 active</span>
+        </div>
+      </section>
+
+      <!-- Tab Panel 3: Future Cost -->
+      <section id="panel-cost" role="tabpanel" class="hidden flex-col divide-y divide-light-outline">
+        <div class="py-gutter-md flex items-center justify-between gap-gutter-md">
+          <span class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Next 12 months</span>
+          <span class="font-label text-label-lg text-light-on-surface tabular-nums text-right" data-design-text-token="label-lg">$640 est.</span>
+        </div>
+        <div class="py-gutter-md flex items-center justify-between gap-gutter-md">
+          <span class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">3-year forecast</span>
+          <span class="font-label text-label-lg text-light-on-surface tabular-nums text-right" data-design-text-token="label-lg">$2,180 est.</span>
+        </div>
+        <div class="py-gutter-md flex items-center justify-between gap-gutter-md">
+          <span class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Upcoming wear</span>
+          <span class="font-label text-label-lg text-light-on-surface text-right" data-design-text-token="label-lg">Front brakes (~8k mi)</span>
+        </div>
+        <div class="py-gutter-md flex items-center justify-between gap-gutter-md">
+          <span class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Trap risk</span>
+          <span class="font-label text-label-lg text-success text-right" data-design-text-token="label-lg">Low</span>
+        </div>
+      </section>
+
+      <!-- Bottom Actions -->
+      <div class="pt-gutter-md mt-auto flex flex-col gap-gutter-sm items-center">
+        <!-- COMPONENT: button-primary -->
+        <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="w-full inline-flex items-center justify-center rounded-full bg-light-primary text-light-on-primary px-gutter-lg py-gutter-md font-label text-label-lg transition-colors duration-state-change ease-state-change hover:opacity-90 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+          <span data-design-text-token="label-lg">Scan another vehicle</span>
+        </button>
+        <!-- COMPONENT: button-secondary -->
+        <a id="register-market-link" href="../marketplace/VerifiedMarketplace.html?tab=register&amp;car=2021%20Mazda%20CX-5&amp;vin=JM3KFBCM5M0148291" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="relative w-full h-[52px] inline-flex items-center justify-center rounded-full bg-light-surface-container text-light-on-surface border border-light-outline px-gutter-lg font-label text-label-lg hover:bg-light-surface-container-high active:scale-95">
+          <span class="reg-label whitespace-nowrap" data-design-text-token="label-lg">Register on marketplace</span>
+          <svg class="reg-ring hidden absolute inset-0 w-[52px] h-[52px] pointer-events-none" viewBox="0 0 52 52" fill="none" aria-hidden="true">
+            <circle class="reg-ring-circle" cx="26" cy="26" r="24" stroke="#166534" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="151" stroke-dashoffset="151"></circle>
+          </svg>
+          <svg class="reg-tick hidden w-6 h-6 pointer-events-none" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path class="reg-tick-path" d="M5 12.5L10 17.5L19 7.5" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="28" stroke-dashoffset="28"></path>
+          </svg>
+        </a>
+      </div>
+
+    </main>
+  </div>
+
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const carParam = params.get('car');
+    const vinParam = params.get('vin');
+    const milesParam = params.get('miles');
+    if (carParam) {
+      const h1 = document.querySelector('h1');
+      if (h1) h1.textContent = carParam;
+    }
+    if (vinParam) {
+      const vinEl = document.querySelector('.font-mono');
+      if (vinEl) vinEl.textContent = vinParam;
+    }
+    if (milesParam) {
+      const metaEls = document.querySelectorAll('.font-body.tabular-nums');
+      if (metaEls.length) metaEls[0].textContent = milesParam;
+    }
+
+    const saveBtn = document.getElementById('save-report-btn');
+    const saveIcon = document.getElementById('save-report-icon');
+    if (saveBtn && saveIcon) {
+      saveBtn.addEventListener('click', () => {
+        const isSaved = saveBtn.classList.toggle('is-saved');
+        saveBtn.setAttribute('aria-pressed', isSaved ? 'true' : 'false');
+        saveBtn.classList.toggle('text-light-on-primary', isSaved);
+        saveBtn.classList.toggle('text-light-on-surface', !isSaved);
+        saveIcon.textContent = isSaved ? 'bookmark' : 'bookmark_border';
+        saveIcon.style.fontVariationSettings = isSaved ? "'FILL' 1" : "'FILL' 0";
+        saveIcon.classList.toggle('scale-110', isSaved);
+      });
+    }
+
+    const registerLink = document.getElementById('register-market-link');
+    if (registerLink && (carParam || vinParam)) {
+      const q = new URLSearchParams({
+        tab: 'register',
+        car: carParam || '2021 Mazda CX-5',
+        vin: vinParam || 'JM3KFBCM5M0148291'
+      });
+      registerLink.href = '../marketplace/VerifiedMarketplace.html?' + q.toString();
+    }
+    if (registerLink) {
+      const regLabel = registerLink.querySelector('.reg-label');
+      const regRing = registerLink.querySelector('.reg-ring');
+      const regTick = registerLink.querySelector('.reg-tick');
+      let regTimer = null;
+      registerLink.addEventListener('click', (e) => {
+        e.preventDefault();
+        if (regTimer) {
+          clearTimeout(regTimer);
+          regTimer = null;
+        }
+        const alreadyDone = registerLink.classList.contains('is-registered') || registerLink.classList.contains('is-morphing');
+        if (alreadyDone) {
+          registerLink.classList.remove('is-morphing', 'is-registered', 'w-[52px]', 'px-0', 'bg-success', 'text-on-success', 'border-success');
+          registerLink.classList.add('w-full', 'px-gutter-lg', 'bg-light-surface-container', 'text-light-on-surface', 'border-light-outline', 'hover:bg-light-surface-container-high');
+          if (regRing) regRing.classList.add('hidden');
+          if (regTick) regTick.classList.add('hidden');
+          if (regLabel) regLabel.classList.remove('hidden');
+          return;
+        }
+        registerLink.classList.add('is-morphing', 'w-[52px]', 'px-0');
+        registerLink.classList.remove('w-full', 'px-gutter-lg', 'hover:bg-light-surface-container-high');
+        if (regRing) regRing.classList.remove('hidden');
+        setTimeout(() => {
+          if (regLabel) regLabel.classList.add('hidden');
+        }, 180);
+        regTimer = setTimeout(() => {
+          registerLink.classList.remove('is-morphing', 'bg-light-surface-container', 'text-light-on-surface', 'border-light-outline');
+          registerLink.classList.add('is-registered', 'bg-success', 'text-on-success', 'border-success');
+          if (regRing) regRing.classList.add('hidden');
+          if (regTick) regTick.classList.remove('hidden');
+          regTimer = null;
+        }, 560);
+      });
+    }
+
+    const tabs = document.querySelectorAll('.tab-btn');
+    const panels = {
+      history: document.getElementById('panel-history'),
+      condition: document.getElementById('panel-condition'),
+      cost: document.getElementById('panel-cost'),
+    };
+    tabs.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const target = btn.getAttribute('data-tab');
+        tabs.forEach((t) => {
+          const active = t === btn;
+          t.setAttribute('aria-selected', active ? 'true' : 'false');
+          t.classList.toggle('bg-light-surface', active);
+          t.classList.toggle('text-light-on-surface', active);
+          t.classList.toggle('text-light-on-surface-variant', !active);
+        });
+        Object.entries(panels).forEach(([key, panel]) => {
+          panel.classList.toggle('hidden', key !== target);
+          panel.classList.toggle('flex', key === target);
+        });
+      });
+    });
+  </script>
+
+
+</body></html>
