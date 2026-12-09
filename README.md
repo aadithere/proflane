@@ -28,6 +28,9 @@ The database is Supabase Postgres. Set `PGHOST`, `PGPORT`, `PGUSER`, `PGPASSWORD
 `PGDATABASE` in `backend/.env` (see `backend/README.md`). The API creates its tables on
 start.
 
+The API is also hosted on Vercel at https://proflane-api.vercel.app. The same code runs
+there as one function (`api/server.ts`), so the app needs no server of yours.
+
 Optional keys:
 
 - `VISION_API_KEY` - OpenAI-compatible vision key. Without it the body scan runs in demo mode.
@@ -47,12 +50,14 @@ cd ProflaneAndroid
 ./gradlew :app:assembleRelease   # signed release APK -> app/build/outputs/apk/release/
 ```
 
-The app reads its API address from `API_BASE`. The default is `http://10.0.2.2:8787`,
-which is the emulator's route to the host machine. Set another host at build time:
+The app reads its API address from `API_BASE`. The default is the hosted API
+`https://proflane-api.vercel.app`. Point it at a local server at build time:
 
 ```bash
-./gradlew :app:assembleRelease -Pproflane.apiBase=https://api.example.com
+./gradlew :app:assembleRelease -Pproflane.apiBase=http://10.0.2.2:8787
 ```
+
+`10.0.2.2` is the emulator's route to your machine.
 
 The release build is signed with the local upload key `app/proflane-release.jks`
 (password `proflane`). Make your own key before you publish to Google Play.

@@ -7,16 +7,16 @@ android {
     namespace = "com.proflane.app"
     compileSdk = 37
 
-    // Override with -Pproflane.apiBase=https://your.host when the backend is hosted.
+    // Hosted API by default. Override with -Pproflane.apiBase=http://your.host for a local server.
     val apiBase = (project.findProperty("proflane.apiBase") as String?)
-        ?: "http://10.0.2.2:8787" // the emulator's route to the host machine
+        ?: "https://proflane-api.vercel.app"
 
     defaultConfig {
         applicationId = "com.proflane.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 2
-        versionName = "1.1.0"
+        versionCode = 3
+        versionName = "1.2.0"
         buildConfigField("String", "API_BASE", "\"$apiBase\"")
     }
 

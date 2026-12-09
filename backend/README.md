@@ -30,7 +30,20 @@ creates the tables if they are missing (`ensureSchema` in `src/db.ts`), seeds th
 listings and plates, and turns on row level security with no policies. Only the
 Postgres role can read the tables; the public anon key cannot.
 
-## Host it (so a phone works on any network)
+## Hosted API
+
+The API runs on Vercel at https://proflane-api.vercel.app. `api/server.ts` serves the
+router in `src/app.ts` as one function, and `vercel.json` sets the Bun runtime and
+sends `/health` and `/api/*` to it. The database settings are project environment
+variables in Vercel, not files.
+
+To deploy a change:
+
+```bash
+bun x vercel deploy --prod
+```
+
+## Host it elsewhere (Render or another container host)
 
 The API is a normal long-running HTTP server and `backend/Dockerfile` builds it.
 Any container host works. Render is the shortest path:
