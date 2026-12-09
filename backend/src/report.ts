@@ -68,8 +68,8 @@ export function titleCase(text: string): string {
     .join("");
 }
 
-function imageKeyFor(decode: Decode): string {
-  const listing = listingFor(decode.vin);
+async function imageKeyFor(decode: Decode): Promise<string> {
+  const listing = await listingFor(decode.vin);
   if (listing) return listing.image_key;
   const body = `${decode.bodyClass} ${decode.vehicleType}`.toLowerCase();
   if (body.includes("suv") || body.includes("utility") || body.includes("truck")) return "rav4";
@@ -82,17 +82,20 @@ function imageKeyFor(decode: Decode): string {
  * The registration details are real (NHTSA). The history, condition and cost
  * numbers are generated deterministically from the VIN, so they are stable per car.
  */
-export function buildReport(decode: Decode, options: { useCache?: boolean } = {}): VehicleReport {
+export async function buildReport(
+  decode: Decode,
+  options: { useCache?: boolean } = {},
+): Promise<VehicleReport> {
   const vin = decode.vin;
 
   if (options.useCache !== false) {
-    const cached = cachedPayload(vin)?.report as VehicleReport | undefined;
+    const cached = (await cachedPayload(vin))?.report as VehicleReport | undefined;
     if (cached && cached.decodeSource === decode.source && cached.version === REPORT_VERSION) {
       return cached;
     }
   }
 
-  const listing = listingFor(vin);
+  const listing = await listingFor(vin);
   const next = rng(seedFrom(vin));
   const score = between(next, 82, 97);
   const ownerCount = between(next, 1, 3);
@@ -141,7 +144,7 @@ export function buildReport(decode: Decode, options: { useCache?: boolean } = {}
     threeYearCost,
     threeYearCostLabel: money(threeYearCost),
     recentNote: listing?.recent_note ?? `Est. ${money(twelveMonthCost)}/yr`,
-    imageKey: imageKeyFor(decode),
+    imageKey: await imageKeyFor(decode),
     history: [
       { label: "Title status", value: accidents === 0 ? "Clean" : "Prior damage reported", tone: accidents === 0 ? "success" : "warning" },
       { label: "Previous owners", value: `${ownerCount} private` },
@@ -167,12 +170,12 @@ export function buildReport(decode: Decode, options: { useCache?: boolean } = {}
     version: REPORT_VERSION,
   };
 
-  savePayloadSection(vin, "report", report);
+  await savePayloadSection(vin, "report", report);
   return report;
 }
 
-export function cachedReport(vin: string): VehicleReport | null {
-  const payload = cachedPayload(vin);
+export async function cachedReport(vin: string): Promise<VehicleReport | null> {
+  const payload = await cachedPayload(vin);
   const report = payload?.report as VehicleReport | undefined;
   return report ?? null;
 }

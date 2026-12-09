@@ -1,6 +1,7 @@
 # Proflane API
 
-Bun + SQLite backend for the Proflane Android app. No npm dependencies.
+Bun + Supabase Postgres backend for the Proflane Android app. No npm dependencies:
+Bun has a built-in Postgres client (`Bun.SQL`).
 
 ```bash
 cd backend
@@ -9,17 +10,35 @@ bash scripts/smoke.sh        # end-to-end check of every endpoint
 ```
 
 The Android app talks to `http://10.0.2.2:8787` (the emulator route to this machine).
-Set `PORT`, `PROFLANE_DATA_DIR` (default `backend/data`), or `HOST` to change that.
+Set `PORT` or `HOST` to change that.
+
+## Database
+
+The API uses the Supabase project `proflane` (`aseykjnciaapbeskteck`, region
+`ap-south-1`). Settings live in `backend/.env`, which is not committed:
+
+```bash
+PGHOST=aws-0-ap-south-1.pooler.supabase.com
+PGPORT=5432
+PGUSER=postgres.aseykjnciaapbeskteck
+PGPASSWORD=...
+PGDATABASE=postgres
+```
+
+Start the API from the `backend` folder so Bun loads that file. On start the API
+creates the tables if they are missing (`ensureSchema` in `src/db.ts`), seeds the demo
+listings and plates, and turns on row level security with no policies. Only the
+Postgres role can read the tables; the public anon key cannot.
 
 ## What is real and what is generated
 
 | Part | Source |
 | --- | --- |
 | VIN validity + ISO 3779 check digit | Real, computed in `src/vin.ts` |
-| Make, model, year, body, engine, drive, plant | Real, NHTSA vPIC (`DecodeVinValuesExtended`), cached in SQLite |
-| Open recalls | Real, NHTSA recalls API (`/api/vehicles/:vin/recalls`), cached in SQLite |
+| Make, model, year, body, engine, drive, plant | Real, NHTSA vPIC (`DecodeVinValuesExtended`), cached in Postgres |
+| Open recalls | Real, NHTSA recalls API (`/api/vehicles/:vin/recalls`), cached in Postgres |
 | History, condition, cost rows, score | Generated from the VIN (stable per car). `report.synthetic = true` |
-| Plate → VIN | SQLite registry (`plates` table) + optional vendor API (`PLATE_LOOKUP_URL`) |
+| Plate → VIN | Postgres registry (`plates` table) + optional vendor API (`PLATE_LOOKUP_URL`) |
 | Photo reading (VIN/plate/shape) | Demo unless `VISION_API_KEY` is set |
 | Body damage boxes, paint marks | Vision model when `VISION_API_KEY` is set, demo generator otherwise |
 | Lighting score for a body photo | Real, measured from the uploaded pixels (`src/image.ts`) |
@@ -103,9 +122,9 @@ All `/api` routes except auth and marketplace need `authorization: Bearer <token
 
 ## Data
 
-SQLite file at `backend/data/proflane.db` (WAL). Tables: `users`, `sessions`,
-`listings`, `reports` (decode + report cache), `saved`, `scans`, `plates`,
-`inspections`.
-Delete the file to reset. Passwords are hashed with argon2id (`Bun.password`).
+Tables in Supabase: `users`, `sessions`, `listings`, `reports` (decode + report cache),
+`saved`, `scans`, `plates`, `inspections`.
+Passwords are hashed with argon2id (`Bun.password`). To reset the data, drop these
+tables in the Supabase SQL editor; the API creates them again on the next start.
 
 `src/report.ts` has `REPORT_VERSION`: bump it to rebuild cached reports after a change.

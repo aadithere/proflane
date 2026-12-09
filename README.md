@@ -9,7 +9,7 @@ NHTSA data and AI body-damage marks.
 | Folder | What it holds |
 | --- | --- |
 | `ProflaneAndroid/` | The Android app, built from the 11 HTML designs. |
-| `backend/` | Bun + SQLite API on port 8787 (auth, 360 scan, VIN, plate, body inspection, marketplace, saved). |
+| `backend/` | Bun API on port 8787, with data in Supabase Postgres (auth, 360 scan, VIN, plate, body inspection, marketplace, saved). |
 | `proflane_*/` | The original HTML design references. |
 
 Backend details, endpoints and environment variables: [`backend/README.md`](backend/README.md).
@@ -23,6 +23,10 @@ bun run src/server.ts
 ```
 
 The API listens on http://localhost:8787. Check it with `GET /health`.
+
+The database is Supabase Postgres. Set `PGHOST`, `PGPORT`, `PGUSER`, `PGPASSWORD` and
+`PGDATABASE` in `backend/.env` (see `backend/README.md`). The API creates its tables on
+start.
 
 Optional keys:
 

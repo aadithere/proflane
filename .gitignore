@@ -8,7 +8,8 @@ ProflaneAndroid/.idea/
 *.aab
 *.iml
 
-# Backend runtime data
+# Backend runtime data and secrets
+backend/.env
 backend/data/*.db
 backend/data/*.db-shm
 backend/data/*.db-wal

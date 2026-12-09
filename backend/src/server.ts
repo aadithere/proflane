@@ -1,15 +1,26 @@
-import { HttpError, me, signIn, signInWithProvider, signOut, signUp, userForToken, type User } from "./auth";
-import { db, listingFor, marketplace, now, type Listing } from "./db";
+import {
+  HttpError,
+  me,
+  signIn,
+  signInWithProvider,
+  signOut,
+  signUp,
+  userForToken,
+  type User,
+} from "./auth";
+import { db, ensureSchema, listingFor, marketplace, now, seedListings, type Listing } from "./db";
 import { buildReport } from "./report";
 import { createScan, getScan, runStep, verifyQuery, type ScanStep } from "./scan";
 import { decodeVin, fetchRecalls, inspectVin } from "./vin";
 import { BODY_GUIDE, getInspection, inspectBody, inspectionHistory } from "./body";
 import { allPlates, learnPlate, plateCount, requirePlate, seedPlates } from "./plates";
 
-seedPlates();
-
 const PORT = Number(process.env.PORT ?? 8787);
 const HOST = process.env.HOST ?? "0.0.0.0";
+
+await ensureSchema();
+await seedListings();
+await seedPlates();
 
 const CORS = {
   "access-control-allow-origin": "*",
@@ -31,8 +42,8 @@ function tokenOf(req: Request): string | null {
   return match ? match[1] : null;
 }
 
-function requireUser(req: Request): User {
-  const user = userForToken(tokenOf(req));
+async function requireUser(req: Request): Promise<User> {
+  const user = await userForToken(tokenOf(req));
   if (!user) throw new HttpError(401, "Sign in to continue.");
   return user;
 }
@@ -46,11 +57,13 @@ async function body(req: Request): Promise<Record<string, unknown>> {
   }
 }
 
-function listingSummary(listing: Listing) {
-  const payload = db.query("SELECT payload FROM reports WHERE vin = ?1").get(listing.vin) as
+async function listingSummary(listing: Listing) {
+  const payload = (await db.query("SELECT payload FROM reports WHERE vin = ?1").get(listing.vin)) as
     | { payload: string }
     | null;
-  const report = payload ? (JSON.parse(payload.payload).report as ReturnType<typeof buildReport>) : null;
+  const report = payload
+    ? (JSON.parse(payload.payload).report as Awaited<ReturnType<typeof buildReport>>)
+    : null;
   return {
     vin: listing.vin,
     name: report?.name ?? listing.vin,
@@ -68,18 +81,18 @@ function listingSummary(listing: Listing) {
 }
 
 async function savedList(user: User) {
-  const rows = db
+  const rows = (await db
     .query("SELECT vin FROM saved WHERE user_id = ?1 ORDER BY created_at DESC")
-    .all(user.id) as { vin: string }[];
+    .all(user.id)) as { vin: string }[];
   const out = [];
   for (const row of rows) {
-    const listing = listingFor(row.vin);
+    const listing = await listingFor(row.vin);
     if (listing) {
-      out.push(listingSummary(listing));
+      out.push(await listingSummary(listing));
       continue;
     }
     const decode = await decodeVin(row.vin);
-    const report = buildReport(decode);
+    const report = await buildReport(decode);
     out.push({
       vin: report.vin,
       name: report.name,
@@ -114,7 +127,8 @@ const server = Bun.serve({
           ok: true,
           service: "proflane-api",
           time: now(),
-          plates: plateCount(),
+          database: "supabase",
+          plates: await plateCount(),
           vision: Boolean(process.env.VISION_API_KEY),
           plateProvider: Boolean(process.env.PLATE_LOOKUP_URL),
         });
@@ -143,49 +157,48 @@ const server = Bun.serve({
       if (path === "/api/auth/oauth" && req.method === "POST") {
         const data = await body(req);
         const provider = String(data.provider ?? "google").toLowerCase();
-        return json(signInWithProvider(provider === "apple" ? "apple" : "google"));
+        return json(await signInWithProvider(provider === "apple" ? "apple" : "google"));
       }
 
       if (path === "/api/auth/signout" && req.method === "POST") {
-        signOut(tokenOf(req));
+        await signOut(tokenOf(req));
         return json({ ok: true });
       }
 
       if (path === "/api/me" && req.method === "GET") {
-        return json({ user: me(requireUser(req)) });
+        return json({ user: me(await requireUser(req)) });
       }
 
       // --- VIN / plate verification
       if (path === "/api/vin/verify" && req.method === "POST") {
-        const user = requireUser(req);
+        await requireUser(req);
         const data = await body(req);
         const result = await verifyQuery(String(data.query ?? ""));
         return json(result);
       }
 
-      const vinCheck = /^\/api\/vin\/check$/.exec(path);
-      if (vinCheck && req.method === "POST") {
+      if (path === "/api/vin/check" && req.method === "POST") {
         const data = await body(req);
         return json(inspectVin(String(data.vin ?? "")));
       }
 
       const vinReport = /^\/api\/vehicles\/([A-Za-z0-9]+)\/report$/.exec(path);
       if (vinReport && req.method === "GET") {
-        requireUser(req);
+        await requireUser(req);
         const decode = await decodeVin(vinReport[1].toUpperCase());
-        return json({ report: buildReport(decode) });
+        return json({ report: await buildReport(decode) });
       }
 
       // --- plate registry and lookup
       if (path === "/api/plates" && req.method === "GET") {
         return json({
-          plates: allPlates(),
+          plates: await allPlates(),
           provider: process.env.PLATE_LOOKUP_URL ? "configured" : "none",
         });
       }
 
       if (path === "/api/plates" && req.method === "POST") {
-        requireUser(req);
+        await requireUser(req);
         const data = await body(req);
         const plate = String(data.plate ?? "");
         const vin = inspectVin(String(data.vin ?? "")).vin;
@@ -193,17 +206,17 @@ const server = Bun.serve({
           throw new HttpError(400, "Enter a plate with 2 to 8 letters and digits.");
         }
         if (vin.length !== 17) throw new HttpError(400, "Enter a 17-character VIN.");
-        learnPlate(plate, vin, "manual", String(data.region ?? ""), 1);
+        await learnPlate(plate, vin, "manual", String(data.region ?? ""), 1);
         return json({ plate, vin, source: "manual" }, 201);
       }
 
       const platePath = /^\/api\/plates\/([A-Za-z0-9-]+)$/.exec(path);
       if (platePath && req.method === "GET") {
-        requireUser(req);
+        await requireUser(req);
         const region = url.searchParams.get("state") ?? "";
         const found = await requirePlate(platePath[1], region);
         const decode = await decodeVin(found.vin);
-        return json({ ...found, report: buildReport(decode) });
+        return json({ ...found, report: await buildReport(decode) });
       }
 
       // --- AI body inspection
@@ -215,7 +228,7 @@ const server = Bun.serve({
       }
 
       if (path === "/api/inspect" && req.method === "POST") {
-        const user = requireUser(req);
+        const user = await requireUser(req);
         const form = await req.formData();
         const vin = inspectVin(String(form.get("vin") ?? "")).vin;
         if (vin.length !== 17) throw new HttpError(400, "Enter a 17-character VIN before the body scan.");
@@ -230,32 +243,32 @@ const server = Bun.serve({
 
       const inspectionPath = /^\/api\/inspections\/([A-Za-z0-9_-]+)$/.exec(path);
       if (inspectionPath && req.method === "GET") {
-        const user = requireUser(req);
-        return json({ inspection: getInspection(inspectionPath[1], user.id) });
+        const user = await requireUser(req);
+        return json({ inspection: await getInspection(inspectionPath[1], user.id) });
       }
 
       const historyPath = /^\/api\/vehicles\/([A-Za-z0-9]+)\/inspections$/.exec(path);
       if (historyPath && req.method === "GET") {
-        const user = requireUser(req);
-        return json({ inspections: inspectionHistory(historyPath[1], user.id) });
+        const user = await requireUser(req);
+        return json({ inspections: await inspectionHistory(historyPath[1], user.id) });
       }
 
       const recallPath = /^\/api\/vehicles\/([A-Za-z0-9]+)\/recalls$/.exec(path);
       if (recallPath && req.method === "GET") {
-        requireUser(req);
+        await requireUser(req);
         const decode = await decodeVin(recallPath[1].toUpperCase());
         return json({ vin: decode.vin, ...(await fetchRecalls(decode)) });
       }
 
       // --- 360 scan
       if (path === "/api/scans" && req.method === "POST") {
-        const user = requireUser(req);
-        return json({ scan: createScan(user.id) }, 201);
+        const user = await requireUser(req);
+        return json({ scan: await createScan(user.id) }, 201);
       }
 
       const scanPath = /^\/api\/scans\/([A-Za-z0-9_-]+)(\/steps)?$/.exec(path);
       if (scanPath) {
-        const user = requireUser(req);
+        const user = await requireUser(req);
         const scanId = scanPath[1];
         if (scanPath[2] && req.method === "POST") {
           const form = await req.formData();
@@ -269,45 +282,47 @@ const server = Bun.serve({
           const scan = await runStep(scanId, user.id, step, bytes);
           return json({ scan });
         }
-        if (req.method === "GET") return json({ scan: getScan(scanId, user.id) });
+        if (req.method === "GET") return json({ scan: await getScan(scanId, user.id) });
       }
 
       // --- marketplace
       if (path === "/api/marketplace" && req.method === "GET") {
-        return json({ vehicles: marketplace().map(listingSummary) });
+        const listings = await marketplace();
+        return json({ vehicles: await Promise.all(listings.map(listingSummary)) });
       }
 
       const recent = /^\/api\/vehicles\/([A-Za-z0-9]+)$/.exec(path);
       if (recent && req.method === "GET") {
-        requireUser(req);
+        await requireUser(req);
         const decode = await decodeVin(recent[1].toUpperCase());
-        return json({ report: buildReport(decode) });
+        return json({ report: await buildReport(decode) });
       }
 
       // --- saved
       if (path === "/api/saved" && req.method === "GET") {
-        const user = requireUser(req);
+        const user = await requireUser(req);
         return json({ vehicles: await savedList(user) });
       }
 
       if (path === "/api/saved" && req.method === "POST") {
-        const user = requireUser(req);
+        const user = await requireUser(req);
         const data = await body(req);
         const vin = inspectVin(String(data.vin ?? "")).vin;
         if (vin.length !== 17) throw new HttpError(400, "Enter a 17-digit VIN.");
-        db.query(
-          "INSERT OR IGNORE INTO saved (user_id, vin, created_at) VALUES (?1, ?2, ?3)",
-        ).run(user.id, vin, now());
+        await db
+          .query(
+            "INSERT INTO saved (user_id, vin, created_at) VALUES (?1, ?2, ?3) ON CONFLICT DO NOTHING",
+          )
+          .run(user.id, vin, now());
         return json({ vehicles: await savedList(user) }, 201);
       }
 
       const savedDelete = /^\/api\/saved\/([A-Za-z0-9]+)$/.exec(path);
       if (savedDelete && req.method === "DELETE") {
-        const user = requireUser(req);
-        db.query("DELETE FROM saved WHERE user_id = ?1 AND vin = ?2").run(
-          user.id,
-          savedDelete[1].toUpperCase(),
-        );
+        const user = await requireUser(req);
+        await db
+          .query("DELETE FROM saved WHERE user_id = ?1 AND vin = ?2")
+          .run(user.id, savedDelete[1].toUpperCase());
         return json({ vehicles: await savedList(user) });
       }
 
@@ -321,4 +336,5 @@ const server = Bun.serve({
 });
 
 console.log(`Proflane API on http://localhost:${server.port}`);
+console.log(`Database: Supabase Postgres (${process.env.PGHOST ?? "default pooler"})`);
 console.log(`Vision provider: ${process.env.VISION_API_KEY ? "configured" : "demo mode (set VISION_API_KEY to read real photos)"}`);

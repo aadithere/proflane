@@ -1,15 +1,84 @@
-import { Database } from "bun:sqlite";
-import { mkdirSync } from "node:fs";
-import { join } from "node:path";
+import { SQL } from "bun";
 
-const dataDir = process.env.PROFLANE_DATA_DIR ?? join(import.meta.dir, "..", "data");
-mkdirSync(dataDir, { recursive: true });
+/**
+ * Supabase Postgres. Bun has a built-in Postgres client, so the API still has
+ * no npm dependencies. Connection settings come from backend/.env:
+ *   PGHOST, PGPORT, PGUSER, PGPASSWORD, PGDATABASE
+ */
+export const sql = new SQL({
+  hostname: process.env.PGHOST ?? "aws-0-ap-south-1.pooler.supabase.com",
+  port: Number(process.env.PGPORT ?? 5432),
+  username: process.env.PGUSER ?? "postgres.aseykjnciaapbeskteck",
+  password: process.env.PGPASSWORD ?? "",
+  database: process.env.PGDATABASE ?? "postgres",
+  max: 10,
+  idleTimeout: 30,
+});
 
-export const db = new Database(join(dataDir, "proflane.db"), { create: true });
-db.exec("PRAGMA journal_mode = WAL;");
-db.exec("PRAGMA foreign_keys = ON;");
+/** The old code used ?1 style placeholders. Postgres uses $1. */
+const pgText = (text: string) => text.replace(/\?(\d+)/g, (_match, n: string) => `$${n}`);
 
-db.exec(`
+/**
+ * Small async stand-in for the old bun:sqlite helper, so the call sites keep
+ * their shape and only need an await.
+ */
+export const db = {
+  query(text: string) {
+    const query = pgText(text);
+    return {
+      get: async (...params: unknown[]) =>
+        ((await sql.unsafe(query, params as never[]))[0] ?? null) as Record<string, unknown> | null,
+      all: async (...params: unknown[]) =>
+        (await sql.unsafe(query, params as never[])) as Record<string, unknown>[],
+      run: async (...params: unknown[]) => (await sql.unsafe(query, params as never[])) as unknown[],
+    };
+  },
+};
+
+export const now = (): string => new Date().toISOString();
+
+export type Listing = {
+  vin: string;
+  price: number;
+  mileage: number;
+  image_key: string;
+  status: string;
+  recent_note: string;
+  seller: string;
+};
+
+/** Demo inventory. The photos in the app are keyed by image_key. */
+const SEED_LISTINGS: Listing[] = [
+  {
+    vin: "JM3KFBCM5M0148291",
+    price: 22400,
+    mileage: 38420,
+    image_key: "cx5",
+    status: "Clean",
+    recent_note: "Est. $640/yr",
+    seller: "Northgate Motors",
+  },
+  {
+    vin: "2T3P1RFV8KW034812",
+    price: 24900,
+    mileage: 44900,
+    image_key: "rav4",
+    status: "Clean",
+    recent_note: "Est. $510/yr",
+    seller: "Cedar Auto Group",
+  },
+  {
+    vin: "2HGFC2F69LH519034",
+    price: 18750,
+    mileage: 52180,
+    image_key: "civic",
+    status: "Service Due",
+    recent_note: "Brakes due",
+    seller: "Lakeside Cars",
+  },
+];
+
+const SCHEMA = `
 CREATE TABLE IF NOT EXISTS users (
   id            TEXT PRIMARY KEY,
   name          TEXT NOT NULL,
@@ -88,75 +157,52 @@ CREATE TABLE IF NOT EXISTS scans (
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL
 );
-`);
 
-/** Demo inventory. The photos in the app are keyed by image_key. */
-const SEED_LISTINGS = [
-  {
-    vin: "JM3KFBCM5M0148291",
-    price: 22400,
-    mileage: 38420,
-    image_key: "cx5",
-    status: "Clean",
-    recent_note: "Est. $640/yr",
-    seller: "Northgate Motors",
-  },
-  {
-    vin: "2T3P1RFV8KW034812",
-    price: 24900,
-    mileage: 44900,
-    image_key: "rav4",
-    status: "Clean",
-    recent_note: "Est. $510/yr",
-    seller: "Cedar Auto Group",
-  },
-  {
-    vin: "2HGFC2F69LH519034",
-    price: 18750,
-    mileage: 52180,
-    image_key: "civic",
-    status: "Service Due",
-    recent_note: "Brakes due",
-    seller: "Lakeside Cars",
-  },
-];
+CREATE INDEX IF NOT EXISTS sessions_user ON sessions(user_id);
+CREATE INDEX IF NOT EXISTS saved_user ON saved(user_id);
+CREATE INDEX IF NOT EXISTS scans_user ON scans(user_id);
+`;
 
-const insertListing = db.query(
-  `INSERT OR IGNORE INTO listings (vin, price, mileage, image_key, status, recent_note, seller, created_at)
-   VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)`,
-);
+/**
+ * The API is the only client of these tables (it uses the Postgres role).
+ * Row level security stays on with no policies, so the public anon key cannot
+ * read or write them directly.
+ */
+const TABLES = ["users", "sessions", "listings", "reports", "saved", "plates", "inspections", "scans"];
 
-for (const listing of SEED_LISTINGS) {
-  insertListing.run(
-    listing.vin,
-    listing.price,
-    listing.mileage,
-    listing.image_key,
-    listing.status,
-    listing.recent_note,
-    listing.seller,
-    new Date().toISOString(),
-  );
+export async function ensureSchema(): Promise<void> {
+  await sql.unsafe(SCHEMA);
+  for (const table of TABLES) {
+    await sql.unsafe(`ALTER TABLE ${table} ENABLE ROW LEVEL SECURITY`);
+  }
 }
 
-export type Listing = {
-  vin: string;
-  price: number;
-  mileage: number;
-  image_key: string;
-  status: string;
-  recent_note: string;
-  seller: string;
-};
-
-export function listingFor(vin: string): Listing | null {
-  return (db.query("SELECT * FROM listings WHERE vin = ?1").get(vin) as Listing | null) ?? null;
+export async function seedListings(): Promise<void> {
+  for (const listing of SEED_LISTINGS) {
+    await db
+      .query(
+        `INSERT INTO listings (vin, price, mileage, image_key, status, recent_note, seller, created_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
+         ON CONFLICT (vin) DO NOTHING`,
+      )
+      .run(
+        listing.vin,
+        listing.price,
+        listing.mileage,
+        listing.image_key,
+        listing.status,
+        listing.recent_note,
+        listing.seller,
+        now(),
+      );
+  }
 }
 
-export function marketplace(): Listing[] {
-  return db.query("SELECT * FROM listings ORDER BY price ASC").all() as Listing[];
+export async function listingFor(vin: string): Promise<Listing | null> {
+  const row = await db.query("SELECT * FROM listings WHERE vin = ?1").get(vin);
+  return (row as Listing | null) ?? null;
 }
 
-export function now(): string {
-  return new Date().toISOString();
+export async function marketplace(): Promise<Listing[]> {
+  return (await db.query("SELECT * FROM listings ORDER BY price ASC").all()) as Listing[];
 }

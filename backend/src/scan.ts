@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { db, listingFor, now } from "./db";
+import { db, now } from "./db";
 import { buildReport, type VehicleReport } from "./report";
 import { decodeVin, inspectVin, normalizeVin } from "./vin";
 import { HttpError } from "./auth";
@@ -47,8 +47,8 @@ type ScanRow = {
  * Plate for a VIN. The registry holds every known pair. A VIN with no plate yet
  * gets a stable stand-in, so the demo flow keeps a plate for each car.
  */
-export function plateFor(vin: string): string {
-  const known = plateForVin(vin);
+export async function plateFor(vin: string): Promise<string> {
+  const known = await plateForVin(vin);
   if (known) return known;
   const hash = createHash("sha256").update(vin).digest("hex");
   const letters = "ABCDEFGHJKLMNPRSTUVWXYZ";
@@ -57,12 +57,12 @@ export function plateFor(vin: string): string {
   for (let i = 0; i < 3; i++) plate += digits[parseInt(hash[i * 2], 16) % 10];
   for (let i = 0; i < 3; i++) plate += letters[parseInt(hash[7 + i], 16) % letters.length];
   plate += digits[parseInt(hash[15], 16) % 10];
-  learnPlate(plate, vin, "scan", "", 0.6);
+  await learnPlate(plate, vin, "scan", "", 0.6);
   return plate;
 }
 
-export function vinForPlate(plate: string): string | null {
-  return plateRecord(plate)?.vin ?? null;
+export async function vinForPlate(plate: string): Promise<string | null> {
+  return (await plateRecord(plate))?.vin ?? null;
 }
 
 /**
@@ -117,32 +117,34 @@ async function askVision(image: Uint8Array, kind: ScanStep): Promise<VisionAnswe
   }
 }
 
-function demoVehicle(image: Uint8Array, salt: string): string {
+async function demoVehicle(image: Uint8Array, salt: string): Promise<string> {
   const hash = createHash("sha256").update(image).update(salt).digest();
-  const pool = db.query("SELECT vin FROM listings ORDER BY vin").all() as { vin: string }[];
+  const pool = (await db.query("SELECT vin FROM listings ORDER BY vin").all()) as { vin: string }[];
   if (pool.length === 0) return "JM3KFBCM5M0148291";
   return pool[hash[0] % pool.length].vin;
 }
 
-export function createScan(userId: string): ScanSession {
+export async function createScan(userId: string): Promise<ScanSession> {
   const id = `scn_${crypto.randomUUID()}`;
   const stamp = now();
-  db.query(
-    `INSERT INTO scans (id, user_id, vin, step, status, created_at, updated_at)
-     VALUES (?1, ?2, NULL, 0, 'in_progress', ?3, ?3)`,
-  ).run(id, userId, stamp);
-  return serialize(rowFor(id, userId)!);
+  await db
+    .query(
+      `INSERT INTO scans (id, user_id, vin, step, status, created_at, updated_at)
+       VALUES (?1, ?2, NULL, 0, 'in_progress', ?3, ?3)`,
+    )
+    .run(id, userId, stamp);
+  const row = await rowFor(id, userId);
+  if (!row) throw new HttpError(500, "Scan could not be saved.");
+  return serialize(row);
 }
 
-function rowFor(id: string, userId: string): ScanRow | null {
-  const row = db.query("SELECT * FROM scans WHERE id = ?1 AND user_id = ?2").get(id, userId) as
-    | ScanRow
-    | null;
-  return row ?? null;
+async function rowFor(id: string, userId: string): Promise<ScanRow | null> {
+  const row = await db.query("SELECT * FROM scans WHERE id = ?1 AND user_id = ?2").get(id, userId);
+  return (row as ScanRow | null) ?? null;
 }
 
-export function getScan(id: string, userId: string): ScanSession {
-  const row = rowFor(id, userId);
+export async function getScan(id: string, userId: string): Promise<ScanSession> {
+  const row = await rowFor(id, userId);
   if (!row) throw new HttpError(404, "Scan not found.");
   return serialize(row);
 }
@@ -156,8 +158,8 @@ function parseStep(json: string | null): StepResult | undefined {
   }
 }
 
-function serialize(row: ScanRow): ScanSession {
-  const report = row.vin ? buildReportFromCache(row.vin) : null;
+async function serialize(row: ScanRow): Promise<ScanSession> {
+  const report = row.vin ? await buildReportFromCache(row.vin) : null;
   return {
     id: row.id,
     step: row.step,
@@ -175,8 +177,8 @@ function serialize(row: ScanRow): ScanSession {
   };
 }
 
-function buildReportFromCache(vin: string): VehicleReport | null {
-  const cached = db.query("SELECT payload FROM reports WHERE vin = ?1").get(vin) as
+async function buildReportFromCache(vin: string): Promise<VehicleReport | null> {
+  const cached = (await db.query("SELECT payload FROM reports WHERE vin = ?1").get(vin)) as
     | { payload: string }
     | null;
   if (!cached) return null;
@@ -194,7 +196,7 @@ export async function runStep(
   step: ScanStep,
   image: Uint8Array | null,
 ): Promise<ScanSession> {
-  const row = rowFor(scanId, userId);
+  const row = await rowFor(scanId, userId);
   if (!row) throw new HttpError(404, "Scan not found.");
   if (row.status === "complete") throw new HttpError(409, "This scan is already complete.");
   if (!image || image.length < 128) throw new HttpError(400, "Send a camera image for this step.");
@@ -203,9 +205,9 @@ export async function runStep(
   const bytes = image;
 
   if (step === "shape") {
-    const vin = normalizeVin(vision?.vin ?? "") || demoVehicle(bytes, scanId);
+    const vin = normalizeVin(vision?.vin ?? "") || (await demoVehicle(bytes, scanId));
     const decode = await decodeVin(vin);
-    const report = buildReport(decode);
+    const report = await buildReport(decode);
     const result: StepResult = {
       step,
       headline: vision?.make
@@ -216,15 +218,15 @@ export async function runStep(
       detail: report.bodyClass || "Body shape recorded",
       provider: vision ? "vision" : "demo",
     };
-    db.query(
-      `UPDATE scans SET vin = ?1, shape = ?2, step = 1, updated_at = ?3 WHERE id = ?4`,
-    ).run(vin, JSON.stringify(result), now(), scanId);
+    await db
+      .query(`UPDATE scans SET vin = ?1, shape = ?2, step = 1, updated_at = ?3 WHERE id = ?4`)
+      .run(vin, JSON.stringify(result), now(), scanId);
   } else if (step === "vin") {
-    const read = normalizeVin(vision?.vin ?? "") || (row.vin ?? demoVehicle(bytes, scanId));
+    const read = normalizeVin(vision?.vin ?? "") || row.vin || (await demoVehicle(bytes, scanId));
     const check = inspectVin(read);
     if (!check.wellFormed) throw new HttpError(422, "No readable VIN in that photo. Hold steadier.");
     const decode = await decodeVin(check.vin);
-    const report = buildReport(decode);
+    const report = await buildReport(decode);
     const result: StepResult = {
       step,
       headline: `VIN read · ${check.vin}`,
@@ -235,14 +237,14 @@ export async function runStep(
         : `Check digit is ${check.checkDigit}, photo may be partial`,
       provider: vision ? "vision" : "demo",
     };
-    db.query(
-      `UPDATE scans SET vin = ?1, vin_scan = ?2, step = 2, updated_at = ?3 WHERE id = ?4`,
-    ).run(check.vin, JSON.stringify(result), now(), scanId);
+    await db
+      .query(`UPDATE scans SET vin = ?1, vin_scan = ?2, step = 2, updated_at = ?3 WHERE id = ?4`)
+      .run(check.vin, JSON.stringify(result), now(), scanId);
   } else {
     const vin = row.vin;
     if (!vin) throw new HttpError(409, "Scan the shape or the VIN first.");
-    const plate = (vision?.plate ?? plateFor(vin)).toUpperCase().replace(/[^A-Z0-9]/g, "");
-    learnPlate(plate, vin, vision ? "scan" : "seed", "", vision?.confidence ?? 0.96);
+    const plate = (vision?.plate ?? (await plateFor(vin))).toUpperCase().replace(/[^A-Z0-9]/g, "");
+    await learnPlate(plate, vin, vision ? "scan" : "seed", "", vision?.confidence ?? 0.96);
     const result: StepResult = {
       step,
       headline: `Plate read · ${plate}`,
@@ -251,10 +253,10 @@ export async function runStep(
       detail: "Plate saved to the registry with this VIN",
       provider: vision ? "vision" : "demo",
     };
-    db.query(
-      `UPDATE scans SET plate = ?1, step = 3, status = 'complete', updated_at = ?2 WHERE id = ?3`,
-    ).run(JSON.stringify(result), now(), scanId);
-    db.query("UPDATE scans SET plate = ?1 WHERE id = ?2").run(plate, scanId);
+    await db
+      .query(`UPDATE scans SET plate = ?1, step = 3, status = 'complete', updated_at = ?2 WHERE id = ?3`)
+      .run(JSON.stringify(result), now(), scanId);
+    await db.query("UPDATE scans SET plate = ?1 WHERE id = ?2").run(plate, scanId);
   }
 
   return getScan(scanId, userId);
@@ -283,5 +285,5 @@ export async function verifyQuery(raw: string): Promise<{
   }
 
   const decode = await decodeVin(vin);
-  return { vin, checkDigitValid, report: buildReport(decode) };
+  return { vin, checkDigitValid, report: await buildReport(decode) };
 }

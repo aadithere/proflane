@@ -540,34 +540,36 @@ export async function inspectBody(
     guideVersion: BODY_GUIDE.version,
   };
 
-  db.query(
-    `INSERT INTO inspections (id, user_id, vin, panel, payload, score, provider, created_at)
-     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)`,
-  ).run(
+  await db
+    .query(
+      `INSERT INTO inspections (id, user_id, vin, panel, payload, score, provider, created_at)
+       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)`,
+    )
+    .run(
     inspection.id,
-    userId,
-    inspection.vin,
-    inspection.panel,
-    JSON.stringify(inspection),
-    inspection.score,
-    inspection.provider,
-    inspection.createdAt,
-  );
+      userId,
+      inspection.vin,
+      inspection.panel,
+      JSON.stringify(inspection),
+      inspection.score,
+      inspection.provider,
+      inspection.createdAt,
+    );
 
   return inspection;
 }
 
-export function getInspection(id: string, userId: string): BodyInspection {
-  const row = db
+export async function getInspection(id: string, userId: string): Promise<BodyInspection> {
+  const row = (await db
     .query("SELECT * FROM inspections WHERE id = ?1 AND user_id = ?2")
-    .get(id, userId) as InspectionRow | null;
+    .get(id, userId)) as InspectionRow | null;
   if (!row) throw new HttpError(404, "Inspection not found.");
   return serializeInspection(row);
 }
 
-export function inspectionHistory(vin: string, userId: string): BodyInspection[] {
-  const rows = db
+export async function inspectionHistory(vin: string, userId: string): Promise<BodyInspection[]> {
+  const rows = (await db
     .query("SELECT * FROM inspections WHERE vin = ?1 AND user_id = ?2 ORDER BY created_at DESC")
-    .all(vin.toUpperCase(), userId) as InspectionRow[];
+    .all(vin.toUpperCase(), userId)) as InspectionRow[];
   return rows.map(serializeInspection);
 }

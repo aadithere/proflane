@@ -37,34 +37,32 @@ export function normalizePlate(raw: string): string {
   return raw.toUpperCase().replace(/[^A-Z0-9]/g, "");
 }
 
-function rowFor(plate: string): PlateRow | null {
-  return (
-    (db.query("SELECT * FROM plates WHERE plate = ?1").get(normalizePlate(plate)) as PlateRow | null) ??
-    null
-  );
+async function rowFor(plate: string): Promise<PlateRow | null> {
+  const row = await db.query("SELECT * FROM plates WHERE plate = ?1").get(normalizePlate(plate));
+  return (row as PlateRow | null) ?? null;
 }
 
-export function plateRecord(plate: string): PlateRecord | null {
-  const row = rowFor(plate);
+export async function plateRecord(plate: string): Promise<PlateRecord | null> {
+  const row = await rowFor(plate);
   if (!row) return null;
   return { ...row, source: row.source as PlateRecord["source"] };
 }
 
-export function plateForVin(vin: string): string | null {
-  const row = db
+export async function plateForVin(vin: string): Promise<string | null> {
+  const row = (await db
     .query("SELECT plate FROM plates WHERE vin = ?1 ORDER BY confidence DESC, verified_at DESC")
-    .get(vin.toUpperCase()) as { plate: string } | null;
+    .get(vin.toUpperCase())) as { plate: string } | null;
   return row?.plate ?? null;
 }
 
 /** Add or refresh a plate → VIN pair. A new pair with a higher source wins. */
-export function learnPlate(
+export async function learnPlate(
   plate: string,
   vin: string,
   source: PlateRecord["source"],
   region = "",
   confidence = source === "provider" ? 0.95 : source === "scan" ? 0.9 : 0.99,
-): void {
+): Promise<void> {
   const cleanPlate = normalizePlate(plate);
   const cleanVin = normalizeVin(vin);
   if (cleanPlate.length < 2 || cleanVin.length !== 17) return;
@@ -75,7 +73,7 @@ export function learnPlate(
     provider: 2,
     scan: 1,
   };
-  const existing = rowFor(cleanPlate);
+  const existing = await rowFor(cleanPlate);
   if (existing) {
     // Keep the stronger record. A scan read can be wrong; a state record is not.
     if (existing.vin !== cleanVin && rank[source] <= rank[existing.source as PlateRecord["source"]]) return;
@@ -83,27 +81,24 @@ export function learnPlate(
     if (existing.vin === cleanVin && rank[source] < rank[existing.source as PlateRecord["source"]]) return;
   }
 
-  db.query(
-    `INSERT INTO plates (plate, region, vin, source, confidence, verified_at, lookups)
-     VALUES (?1, ?2, ?3, ?4, ?5, ?6, 0)
-     ON CONFLICT(plate) DO UPDATE SET
-       vin = excluded.vin,
-       region = CASE WHEN excluded.region <> '' THEN excluded.region ELSE plates.region END,
-       source = excluded.source,
-       confidence = excluded.confidence,
-       verified_at = excluded.verified_at`,
-  ).run(
-    cleanPlate,
-    region.toUpperCase().slice(0, 3),
-    cleanVin,
-    source,
-    confidence,
-    now(),
-  );
+  await db
+    .query(
+      `INSERT INTO plates (plate, region, vin, source, confidence, verified_at, lookups)
+       VALUES (?1, ?2, ?3, ?4, ?5, ?6, 0)
+       ON CONFLICT (plate) DO UPDATE SET
+         vin = excluded.vin,
+         region = CASE WHEN excluded.region <> '' THEN excluded.region ELSE plates.region END,
+         source = excluded.source,
+         confidence = excluded.confidence,
+         verified_at = excluded.verified_at`,
+    )
+    .run(cleanPlate, region.toUpperCase().slice(0, 3), cleanVin, source, confidence, now());
 }
 
-export function countLookup(plate: string): void {
-  db.query("UPDATE plates SET lookups = lookups + 1 WHERE plate = ?1").run(normalizePlate(plate));
+export async function countLookup(plate: string): Promise<void> {
+  await db
+    .query("UPDATE plates SET lookups = lookups + 1 WHERE plate = ?1")
+    .run(normalizePlate(plate));
 }
 
 /* ------------------------------- vendor API ------------------------------- */
@@ -175,9 +170,9 @@ export async function lookupPlate(rawPlate: string, region = ""): Promise<PlateL
   const plate = normalizePlate(rawPlate);
   if (plate.length < 2) return null;
 
-  const local = plateRecord(plate);
+  const local = await plateRecord(plate);
   if (local) {
-    countLookup(plate);
+    await countLookup(plate);
     return {
       plate: local.plate,
       region: local.region,
@@ -190,8 +185,8 @@ export async function lookupPlate(rawPlate: string, region = ""): Promise<PlateL
 
   const vendor = await askVendor(plate, region);
   if (vendor?.vin) {
-    learnPlate(plate, vendor.vin, "provider", vendor.state ?? region, vendor.confidence ?? 0.95);
-    countLookup(plate);
+    await learnPlate(plate, vendor.vin, "provider", vendor.state ?? region, vendor.confidence ?? 0.95);
+    await countLookup(plate);
     return {
       plate,
       region: (vendor.state ?? region).toUpperCase().slice(0, 3),
@@ -206,31 +201,32 @@ export async function lookupPlate(rawPlate: string, region = ""): Promise<PlateL
 }
 
 /** Registry size, for the health check. */
-export function plateCount(): number {
-  const row = db.query("SELECT COUNT(*) AS n FROM plates").get() as { n: number } | null;
-  return row?.n ?? 0;
+export async function plateCount(): Promise<number> {
+  const row = (await db.query("SELECT COUNT(*) AS n FROM plates").get()) as { n: number | string } | null;
+  return Number(row?.n ?? 0);
 }
 
-export function allPlates(limit = 50): PlateRecord[] {
-  const rows = db.query("SELECT * FROM plates ORDER BY verified_at DESC LIMIT ?1").all(limit) as PlateRow[];
+export async function allPlates(limit = 50): Promise<PlateRecord[]> {
+  const rows = (await db
+    .query("SELECT * FROM plates ORDER BY verified_at DESC LIMIT ?1")
+    .all(limit)) as PlateRow[];
   return rows.map((row) => ({ ...row, source: row.source as PlateRecord["source"] }));
 }
 
-export function requirePlate(rawPlate: string, region = ""): Promise<PlateLookup> {
-  return lookupPlate(rawPlate, region).then((result) => {
-    if (!result) {
-      const key = normalizePlate(rawPlate);
-      throw new HttpError(
-        404,
-        key.length < 2 || key.length > 8
-          ? "That does not look like a plate. Use 2 to 8 letters and digits, or scan the VIN."
-          : process.env.PLATE_LOOKUP_URL
-            ? `Plate ${key} is not in the registry and the plate provider has no record.`
-            : `Plate ${key} is not in the registry. Set PLATE_LOOKUP_URL and PLATE_API_KEY to add a plate provider, or scan the VIN.`,
-      );
-    }
-    return result;
-  });
+export async function requirePlate(rawPlate: string, region = ""): Promise<PlateLookup> {
+  const result = await lookupPlate(rawPlate, region);
+  if (!result) {
+    const key = normalizePlate(rawPlate);
+    throw new HttpError(
+      404,
+      key.length < 2 || key.length > 8
+        ? "That does not look like a plate. Use 2 to 8 letters and digits, or scan the VIN."
+        : process.env.PLATE_LOOKUP_URL
+          ? `Plate ${key} is not in the registry and the plate provider has no record.`
+          : `Plate ${key} is not in the registry. Set PLATE_LOOKUP_URL and PLATE_API_KEY to add a plate provider, or scan the VIN.`,
+    );
+  }
+  return result;
 }
 
 /* --------------------------------- seeding -------------------------------- */
@@ -242,6 +238,6 @@ const SEED: { plate: string; vin: string; region: string }[] = [
   { plate: "5KDM771", vin: "2HGFC2F69LH519034", region: "OR" },
 ];
 
-export function seedPlates(): void {
-  for (const item of SEED) learnPlate(item.plate, item.vin, "seed", item.region, 0.99);
+export async function seedPlates(): Promise<void> {
+  for (const item of SEED) await learnPlate(item.plate, item.vin, "seed", item.region, 0.99);
 }

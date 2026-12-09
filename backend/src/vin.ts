@@ -82,7 +82,7 @@ const NHTSA = "https://vpic.nhtsa.dot.gov/api/vehicles/DecodeVinValuesExtended";
 
 /** Decode a VIN through NHTSA vPIC. Results are cached in SQLite. */
 export async function decodeVin(vin: string): Promise<Decode> {
-  const cached = db.query("SELECT payload FROM reports WHERE vin = ?1").get(vin) as
+  const cached = (await db.query("SELECT payload FROM reports WHERE vin = ?1").get(vin)) as
     | { payload: string }
     | null;
   if (cached) {
@@ -156,12 +156,12 @@ export async function decodeVin(vin: string): Promise<Decode> {
     };
   }
 
-  cacheDecode(data);
+  await cacheDecode(data);
   return data;
 }
 
-export function cacheDecode(decode: Decode): void {
-  const existing = db.query("SELECT payload FROM reports WHERE vin = ?1").get(decode.vin) as
+export async function cacheDecode(decode: Decode): Promise<void> {
+  const existing = (await db.query("SELECT payload FROM reports WHERE vin = ?1").get(decode.vin)) as
     | { payload: string }
     | null;
   let merged: Record<string, unknown> = {};
@@ -173,10 +173,12 @@ export function cacheDecode(decode: Decode): void {
     }
   }
   merged.decode = decode;
-  db.query(
-    `INSERT INTO reports (vin, payload, created_at) VALUES (?1, ?2, ?3)
-     ON CONFLICT(vin) DO UPDATE SET payload = excluded.payload`,
-  ).run(decode.vin, JSON.stringify(merged), now());
+  await db
+    .query(
+      `INSERT INTO reports (vin, payload, created_at) VALUES (?1, ?2, ?3)
+       ON CONFLICT(vin) DO UPDATE SET payload = excluded.payload`,
+    )
+    .run(decode.vin, JSON.stringify(merged), now());
 }
 
 /* --------------------------------- recalls -------------------------------- */
@@ -201,7 +203,7 @@ export type RecallResult = {
  * and year, not per VIN, so the answer is shared by every car of that year.
  */
 export async function fetchRecalls(decode: Decode): Promise<RecallResult> {
-  const cached = cachedPayload(decode.vin)?.recalls as RecallResult | undefined;
+  const cached = (await cachedPayload(decode.vin))?.recalls as RecallResult | undefined;
   if (cached && cached.source === "nhtsa") return cached;
 
   if (!decode.make || !decode.model || !decode.year) {
@@ -237,7 +239,7 @@ export async function fetchRecalls(decode: Decode): Promise<RecallResult> {
       items,
       note: items.length === 0 ? "No open recall for this year and model." : `${items.length} recall campaign(s) on record.`,
     };
-    savePayloadSection(decode.vin, "recalls", result);
+    await savePayloadSection(decode.vin, "recalls", result);
     return result;
   } catch (error) {
     return {
@@ -249,17 +251,19 @@ export async function fetchRecalls(decode: Decode): Promise<RecallResult> {
   }
 }
 
-export function savePayloadSection(vin: string, key: string, value: unknown): void {
-  const payload = cachedPayload(vin) ?? {};
+export async function savePayloadSection(vin: string, key: string, value: unknown): Promise<void> {
+  const payload = (await cachedPayload(vin)) ?? {};
   payload[key] = value;
-  db.query(
-    `INSERT INTO reports (vin, payload, created_at) VALUES (?1, ?2, ?3)
-     ON CONFLICT(vin) DO UPDATE SET payload = excluded.payload`,
-  ).run(vin, JSON.stringify(payload), now());
+  await db
+    .query(
+      `INSERT INTO reports (vin, payload, created_at) VALUES (?1, ?2, ?3)
+       ON CONFLICT(vin) DO UPDATE SET payload = excluded.payload`,
+    )
+    .run(vin, JSON.stringify(payload), now());
 }
 
-export function cachedPayload(vin: string): Record<string, unknown> | null {
-  const row = db.query("SELECT payload FROM reports WHERE vin = ?1").get(vin) as
+export async function cachedPayload(vin: string): Promise<Record<string, unknown> | null> {
+  const row = (await db.query("SELECT payload FROM reports WHERE vin = ?1").get(vin)) as
     | { payload: string }
     | null;
   if (!row) return null;

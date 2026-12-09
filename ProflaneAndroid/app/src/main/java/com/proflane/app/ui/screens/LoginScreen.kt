@@ -95,7 +95,7 @@ fun LoginScreen(
             color = ProflaneColors.OnSurfaceVariant,
         )
 
-        Spacer(modifier = Modifier.height(90.dp))
+        Spacer(modifier = Modifier.height(24.dp))
 
         FieldLabel(text = "Email")
         Spacer(modifier = Modifier.height(4.dp))
